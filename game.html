@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Temple Run Game</title>
+<style>
+* {margin: 0;padding: 0;box-sizing: border-box}
+body {background: #87CEEB;display: flex;justify-content: center;align-items: center;min-height: 100vh;overflow: hidden}
+#game {width: 800px;height: 400px;background: linear-gradient(#87CEEB, #90EE90);border: 5px solid #333;border-radius: 10px;position: relative;overflow: hidden}
+#ground {width: 100%;height: 50px;background: #8B4513;position: absolute;bottom: 0}
+#player {width: 50px;height: 70px;background: #FF6B6B;border-radius: 10px;position: absolute;bottom: 50px;left: 100px;transition: 0.2s}
+#player.run {animation: run 0.5s infinite}
+@keyframes run {0%,100%{transform:scaleY(1)}50%{transform:scaleY(0.9)} }
+.obstacle {width: 40px;height: 50px;background: #333;position:absolute;bottom:50px;border-radius:5px}
+.flyobs {width: 40px;height: 30px;background: #333;position:absolute;bottom:120px;border-radius:5px}
+#score {position: absolute;top: 20px;right: 20px;font-size: 30px;font-weight: bold;color: #333;background: white;padding: 10px 20px;border-radius: 10px}
+#gameOver {display: none;position: absolute;top: 50%;left: 50%;transform: translate(-50%,-50%);background: white;padding: 40px;text-align: center;border-radius: 20px;box-shadow: 0 0 20px rgba(0,0,0,0.3);z-index: 100}
+#gameOver h1 {color: #FF6B6B;margin-bottom: 20px}
+#gameOver button {background: #28a745;color: white;border: none;padding: 15px 30px;font-size: 20px;border-radius: 10px;cursor: pointer}
+#startScreen {position: absolute;top: 50%;left: 50%;transform: translate(-50%,-50%);text-align: center;background: white;padding: 40px;border-radius: 20px;box-shadow: 0 0 20px rgba(0,0,0,0.3);z-index: 100}
+#startScreen h1 {color: #FF6B6B;margin-bottom: 20px}
+#startScreen button {background: #28a745;color: white;border: none;padding: 15px 30px;font-size: 20px;border-radius: 10px;cursor: pointer}
+</style>
+</head>
+<body>
+
+<div id="game">
+<div id="ground"></div>
+<div id="player" class="run"></div>
+<div id="score">Score: 0</div>
+
+<div id="startScreen">
+<h1>Temple Run</h1>
+<p style="margin-bottom: 20px;">Press SPACE to Jump!</p>
+<button onclick="startGame()">Play Now</button>
+</div>
+
+<div id="gameOver">
+<h1>Game Over!</h1>
+<p>Score: <span id="finalScore">0</span></p>
+<button onclick="restart()">Play Again</button>
+</div>
+</div>
+
+<script>
+let player = document.getElementById('player');
+let game = document.getElementById('game');
+let score = 0;
+let gameRunning = false;
+let obstacles = [];
+let speed = 5;
+let scoreInterval;
+let ground = document.getElementById('ground');
+
+function startGame() {
+document.getElementById('startScreen').style.display = 'none';
+gameRunning = true;
+score = 0;
+speed = 5;
+obstacles = [];
+createObstacle();
+scoreInterval = setInterval(() => {
+score++;
+document.getElementById('score').innerText = 'Score: ' + score;
+if (score % 100 === 0) speed += 0.5;
+}, 100);
+moveObstacles();
+}
+
+document.addEventListener('keydown', function(e) {
+if (e.code === 'Space' && gameRunning) {
+e.preventDefault();
+player.style.bottom = '150px';
+setTimeout(() => {
+player.style.bottom = '50px';
+}, 300);
+}
+});
+
+function createObstacle() {
+if (!gameRunning) return;
+let obstacle = document.createElement('div');
+obstacle.className = Math.random() > 0.5 ? 'obstacle' : 'flyobs';
+obstacle.style.right = '-50px';
+game.appendChild(obstacle);
+obstacles.push(obstacle);
+setTimeout(createObstacle, Math.random() * 1500 + 1000);
+}
+
+function moveObstacles() {
+if (!gameRunning) return;
+for (let i = 0; i < obstacles.length; i++) {
+let obs = obstacles[i];
+let right = parseInt(obs.style.right) || -50;
+obs.style.right = (right + speed) + 'px';
+
+if (right > 750 && right < 850) {
+checkCollision(obs);
+}
+
+if (right > 850) {
+obs.remove();
+obstacles.splice(i, 1);
+i--;
+}
+}
+requestAnimationFrame(moveObstacles);
+}
+
+function checkCollision(obs) {
+let playerRect = player.getBoundingClientRect();
+let obsRect = obs.getBoundingClientRect();
+
+if (playerRect.right > obsRect.left && playerRect.left < obsRect.right && playerRect.bottom > obsRect.top) {
+endGame();
+}
+}
+
+function endGame() {
+gameRunning = false;
+clearInterval(scoreInterval);
+document.getElementById('finalScore').innerText = score;
+document.getElementById('gameOver').style.display = 'block';
+}
+
+function restart() {
+obstacles.forEach(obs => obs.remove());
+obstacles = [];
+document.getElementById('gameOver').style.display = 'none';
+score = 0;
+document.getElementById('score').innerText = 'Score: 0';
+startGame();
+}
+</script>
+
+</body>
+</html>
